@@ -24,10 +24,12 @@ for tool in ("ffmpeg", "ffprobe"):
 
 # GTK's GStreamer playback module
 gtk_libdir = subprocess.check_output(["pkg-config", "--variable=libdir", "gtk4"], text=True).strip()
-media = glob.glob(os.path.join(gtk_libdir, "gtk-4.0", "4.0.0", "media", "*gstreamer*"))
-if not media:
-    raise SystemExit(f"GTK's GStreamer media module isn't in {gtk_libdir}")
-binaries += [(m, os.path.join("lib", "gtk-4.0", "4.0.0", "media")) for m in media]
+media = glob.glob(os.path.join(gtk_libdir, "gtk-4.0", "*", "media", "*gstreamer*"))
+if media:
+    binaries += [(m, os.path.relpath(os.path.dirname(m), os.path.dirname(gtk_libdir))) for m in media]
+else:
+    # some GTK builds have the GStreamer backend built in; the self-test checks playback works
+    print(f"note: no separate GTK media module in {gtk_libdir}/gtk-4.0")
 
 # app icons made from the PNG
 from PIL import Image  # noqa: E402

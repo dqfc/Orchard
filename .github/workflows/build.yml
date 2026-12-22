@@ -57,13 +57,15 @@ jobs:
             make zip
           pacboy: >-
             gcc:p pkgconf:p
-            gtk4:p adwaita-icon-theme:p libxml2:p zlib:p
+            gtk4:p gtk4-media-gstreamer:p adwaita-icon-theme:p libxml2:p zlib:p
             python:p python-gobject:p python-cairo:p python-pillow:p python-mutagen:p
             pyinstaller:p pyinstaller-hooks-contrib:p
             ffmpeg:p gstreamer:p gst-plugins-base:p gst-plugins-good:p gst-libav:p
 
       - name: Build the libgpod layer
-        run: make -C native
+        run: |
+          pacman -Ql mingw-w64-ucrt-x86_64-gtk4 | grep -i -E 'media|gstreamer' || true
+          make -C native
 
       - name: Self-test from source
         run: python -m orchard --self-test

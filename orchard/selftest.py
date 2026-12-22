@@ -2,7 +2,6 @@
 iPod: libgpod, ffmpeg's encoders, GTK and its icons, and the playback backend. It builds a
 pretend iPod classic in a temporary folder, converts a test tone and a test video, adds them,
 writes the database (with its hash signature) and reads it back."""
-import glob
 import os
 import sys
 import tempfile
@@ -80,11 +79,24 @@ def _checks(tmp, say):
         if not theme.has_icon(name):
             raise RuntimeError(f"icon {name} missing")
     say(f"GTK {Gtk.get_major_version()}.{Gtk.get_minor_version()}.{Gtk.get_micro_version()}, icons present")
-    if osdeps.BUNDLE:
-        mods = glob.glob(os.path.join(osdeps.BUNDLE, "lib", "gtk-4.0", "*", "media", "*"))
-        if not mods:
-            raise RuntimeError("GTK's media (playback) module isn't bundled")
-        say("playback module: " + ", ".join(os.path.basename(m) for m in mods))
+
+    # playback: GTK's media backend must open and preroll a video
+    import time
+    from gi.repository import GLib
+    vid = os.path.join(tmp, "play.mp4")
+    osdeps.run([ff, "-v", "error", "-y", "-f", "lavfi", "-i", "testsrc2=size=320x240:rate=25:duration=2",
+                "-c:v", "libx264", "-pix_fmt", "yuv420p", vid], check=True)
+    mf = Gtk.MediaFile.new_for_filename(vid)
+    ctx = GLib.MainContext.default()
+    end = time.monotonic() + 15
+    while time.monotonic() < end and not mf.is_prepared() and not mf.get_error():
+        ctx.iteration(False)
+        time.sleep(0.02)
+    if mf.get_error():
+        raise RuntimeError(f"playback: {mf.get_error().message}")
+    if not mf.is_prepared():
+        raise RuntimeError("playback: the test video never got ready to play")
+    say(f"playback: {type(mf).__name__} opened a test video ({mf.get_duration() / 1e6:.1f} s)")
 
 
 def main(args):
