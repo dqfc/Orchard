@@ -86,7 +86,8 @@ def _checks(tmp, say):
     vid = os.path.join(tmp, "play.mp4")
     osdeps.run([ff, "-v", "error", "-y", "-f", "lavfi", "-i", "testsrc2=size=320x240:rate=25:duration=2",
                 "-c:v", "libx264", "-pix_fmt", "yuv420p", vid], check=True)
-    mf = Gtk.MediaFile.new_for_filename(vid)
+    from . import player
+    mf = player.open_stream(vid)
     ctx = GLib.MainContext.default()
     end = time.monotonic() + 15
     while time.monotonic() < end and not mf.is_prepared() and not mf.get_error():
@@ -96,7 +97,19 @@ def _checks(tmp, say):
         raise RuntimeError(f"playback: {mf.get_error().message}")
     if not mf.is_prepared():
         raise RuntimeError("playback: the test video never got ready to play")
-    say(f"playback: {type(mf).__name__} opened a test video ({mf.get_duration() / 1e6:.1f} s)")
+    mf.set_muted(True)
+    mf.play()
+    end = time.monotonic() + 10
+    while time.monotonic() < end and mf.get_timestamp() < 500_000 and not mf.get_error():
+        ctx.iteration(False)
+        time.sleep(0.02)
+    played = mf.get_timestamp() / 1e6
+    mf.pause()
+    if mf.get_error() or played < 0.5:
+        raise RuntimeError(f"playback didn't advance ({played:.2f} s, {mf.get_error()})")
+    if hasattr(mf, "_texture") and mf._texture is None:
+        raise RuntimeError("playback: no video frames reached GTK")
+    say(f"playback: {type(mf).__name__} played {played:.1f} s of a {mf.get_duration() / 1e6:.1f} s test video")
 
 
 def main(args):

@@ -51,22 +51,14 @@ a = Analysis(
     pathex=[ROOT],
     binaries=binaries,
     datas=[(icon_png, "data")],
-    hiddenimports=["orchard.app", "orchard.selftest", "cairo", "gi.repository.Gst"],
+    hiddenimports=["orchard.app", "orchard.selftest", "orchard.player", "cairo", "gi.repository.Gst",
+                   "gi.repository.Graphene"],
     hooksconfig={
         "gi": {
             "icons": ["Adwaita", "hicolor"],
             "themes": ["Adwaita"],
             "languages": ["en_US", "en_GB"],
             "module-versions": {"Gtk": "4.0", "Gdk": "4.0", "GdkPixbuf": "2.0", "Gst": "1.0"},
-        },
-        "gstreamer": {
-            "include_plugins": [
-                "coreelements", "playback", "typefindfunctions", "app", "autodetect",
-                "audioconvert", "audioresample", "volume", "audioparsers", "videoparsersbad",
-                "videoconvertscale", "videoconvert", "videoscale", "isomp4", "matroska",
-                "id3demux", "apetag", "libav", "opengl",
-                "wasapi", "wasapi2", "directsound", "osxaudio",
-            ],
         },
     },
     excludes=["tkinter", "unittest", "pydoc_data"],

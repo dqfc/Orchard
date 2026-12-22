@@ -18,6 +18,7 @@ from gi.repository import Gdk, Gio, GLib, GObject, Gtk, Pango  # noqa: E402
 from . import ipod as I  # noqa: E402
 from . import media  # noqa: E402
 from . import osdeps  # noqa: E402
+from . import player  # noqa: E402
 from . import scrobble  # noqa: E402
 from . import tvdb  # noqa: E402
 from .device import Device, _dupe_key  # noqa: E402
@@ -286,7 +287,7 @@ class Player:
         if not path or not os.path.exists(path):
             self.next()
             return
-        st = Gtk.MediaFile.new_for_filename(path)
+        st = player.open_stream(path)
         st.set_volume(self.volume)
         st.connect("notify::timestamp", lambda *a: (self.win.on_tick(st), self._check_scrobble(st)))
         st.connect("notify::ended", self._ended)
