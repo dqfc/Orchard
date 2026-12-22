@@ -203,7 +203,10 @@ jobs:
         run: python -m orchard --self-test
 
       - name: Package
-        run: python -m PyInstaller --noconfirm --clean packaging/orchard.spec
+        # PyInstaller's GTK hooks look libraries up by name, and conda's live outside dyld's usual search path
+        run: |
+          export DYLD_FALLBACK_LIBRARY_PATH="$CONDA_PREFIX/lib:/usr/local/lib:/usr/lib"
+          python -m PyInstaller --noconfirm --clean packaging/orchard.spec
 
       - name: Self-test the packaged app
         run: |
