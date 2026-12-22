@@ -14,7 +14,7 @@ Get the build for your system from the [Releases](https://github.com/dqfc/Orchar
 - **Windows** (10/11, 64-bit): unzip `Orchard-<version>-windows-x64.zip` anywhere and run
   `Orchard\Orchard.exe`. Windows SmartScreen may warn that the app is unrecognised: choose
   **More info → Run anyway**.
-- **macOS** (Apple silicon, 12+): open the `.dmg` and drag Orchard into Applications. The app isn't
+- **macOS** (12+, `arm64` for Apple silicon, `intel` for Intel Macs): open the `.dmg` and drag Orchard into Applications. The app isn't
   signed by Apple, so the first time right-click it and choose **Open**, or allow it under
   **System Settings → Privacy & Security**.
 
