@@ -6,6 +6,16 @@ on:
     tags: ["v*"]
   pull_request:
   workflow_dispatch:
+    inputs:
+      only:
+        description: "Build just one platform (blank builds them all)"
+        type: choice
+        options: ["", linux, windows, macos-arm64, macos-intel]
+        default: ""
+      release_tag:
+        description: "Add the built files to this existing release (e.g. v1.0.0)"
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -13,6 +23,7 @@ permissions:
 jobs:
   linux:
     name: Linux (.deb)
+    if: !inputs.only || inputs.only == 'linux'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -42,6 +53,7 @@ jobs:
 
   windows:
     name: Windows
+    if: !inputs.only || inputs.only == 'windows'
     runs-on: windows-latest
     defaults:
       run:
@@ -93,19 +105,13 @@ jobs:
           path: dist/*.zip
           if-no-files-found: error
 
+  # Apple silicon: Homebrew's ready-made packages.
   macos:
-    name: macOS (${{ matrix.arch }})
-    runs-on: ${{ matrix.runner }}
+    name: macOS (arm64)
+    if: !inputs.only || inputs.only == 'macos-arm64'
+    runs-on: macos-26
     permissions:
       contents: write
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - runner: macos-26
-            arch: arm64
-          - runner: macos-15-intel
-            arch: intel
     steps:
       - uses: actions/checkout@v4
 
@@ -137,24 +143,103 @@ jobs:
         run: |
           VERSION=$($PY -c 'import orchard; print(orchard.__version__)')
           mkdir -p dmg && cp -R dist/Orchard.app dmg/ && ln -s /Applications dmg/Applications
-          hdiutil create -volname Orchard -srcfolder dmg -ov -format UDZO "dist/Orchard-${VERSION}-macos-${{ matrix.arch }}.dmg"
+          hdiutil create -volname Orchard -srcfolder dmg -ov -format UDZO "dist/Orchard-${VERSION}-macos-arm64.dmg"
 
       - uses: actions/upload-artifact@v4
         with:
-          name: orchard-macos-${{ matrix.arch }}
+          name: orchard-macos-arm64
           path: dist/*.dmg
           if-no-files-found: error
 
       # Mac runners can queue for a long time, so the release doesn't wait for them:
       # each Mac build adds its disk image once the release exists.
       - name: Add to the release
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: startsWith(github.ref, 'refs/tags/v') || inputs.release_tag != ''
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
+          TAG: ${{ inputs.release_tag || github.ref_name }}
         run: |
-          for i in $(seq 1 120); do gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 && break; sleep 30; done
-          gh release upload "$GITHUB_REF_NAME" dist/*.dmg --clobber
+          for i in $(seq 1 120); do gh release view "$TAG" >/dev/null 2>&1 && break; sleep 30; done
+          gh release upload "$TAG" dist/*.dmg --clobber
+
+  # Intel Macs: Homebrew stopped making ready-made Intel packages in 2026 and building
+  # GTK from source doesn't fit in a CI job, so this uses conda-forge's Intel Mac builds.
+  macos-intel:
+    name: macOS (intel)
+    if: !inputs.only || inputs.only == 'macos-intel'
+    runs-on: macos-15-intel
+    permissions:
+      contents: write
+    defaults:
+      run:
+        shell: bash -el {0}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install packages
+        uses: mamba-org/setup-micromamba@v2
+        with:
+          environment-name: orchard
+          condarc: |
+            channels: [conda-forge]
+            channel_priority: strict
+          create-args: >-
+            python=3.13 pygobject pycairo gtk4 glib gdk-pixbuf librsvg
+            adwaita-icon-theme hicolor-icon-theme libxml2 zlib pkg-config
+            gstreamer gst-plugins-base gst-plugins-good gst-libav
+            ffmpeg=*=gpl*
+            pyinstaller pyinstaller-hooks-contrib pillow mutagen
+
+      - name: Show versions
+        run: |
+          python --version; pkg-config --modversion gtk4 gstreamer-1.0
+          ffmpeg -hide_banner -encoders | grep -E 'libx264|aac|alac'
+
+      - name: Build the libgpod layer
+        run: make -C native CC=clang LDEXTRA="-Wl,-undefined,error -Wl,-rpath,$CONDA_PREFIX/lib"
+
+      - name: Self-test from source
+        run: python -m orchard --self-test
+
+      - name: Package
+        run: python -m PyInstaller --noconfirm --clean packaging/orchard.spec
+
+      - name: Self-test the packaged app
+        run: |
+          dist/Orchard.app/Contents/MacOS/Orchard --self-test selftest-macos.txt || { cat selftest-macos.txt; exit 1; }
+          cat selftest-macos.txt
+
+      - name: Self-test the packaged app outside the build environment
+        run: |
+          env -i HOME="$HOME" PATH=/usr/bin:/bin TMPDIR="$TMPDIR" \
+            dist/Orchard.app/Contents/MacOS/Orchard --self-test selftest-clean.txt || { cat selftest-clean.txt; exit 1; }
+          if otool -L dist/Orchard.app/Contents/MacOS/Orchard dist/Orchard.app/Contents/Frameworks/*.dylib \
+               dist/Orchard.app/Contents/Frameworks/bin/* 2>/dev/null | grep -F "$MAMBA_ROOT_PREFIX"; then
+            echo "::error::the app links to the build machine's conda environment"; exit 1
+          fi
+
+      - name: Disk image
+        run: |
+          VERSION=$(python -c 'import orchard; print(orchard.__version__)')
+          mkdir -p dmg && cp -R dist/Orchard.app dmg/ && ln -s /Applications dmg/Applications
+          hdiutil create -volname Orchard -srcfolder dmg -ov -format UDZO "dist/Orchard-${VERSION}-macos-intel.dmg"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: orchard-macos-intel
+          path: dist/*.dmg
+          if-no-files-found: error
+
+      - name: Add to the release
+        if: startsWith(github.ref, 'refs/tags/v') || inputs.release_tag != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ inputs.release_tag || github.ref_name }}
+        run: |
+          for i in $(seq 1 120); do gh release view "$TAG" >/dev/null 2>&1 && break; sleep 30; done
+          gh release upload "$TAG" dist/*.dmg --clobber
 
   release:
     name: Release

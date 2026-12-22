@@ -159,7 +159,7 @@ sudo apt install build-essential pkg-config libglib2.0-dev libgdk-pixbuf-2.0-dev
 
 The C layer (`native/`) is built automatically on first run. `python3 -m orchard --self-test` checks
 that everything works without an iPod. `packaging/linux/build-deb.sh` makes the .deb; the Windows
-(MSYS2 UCRT64) and macOS (Homebrew) builds use `packaging/orchard.spec` with PyInstaller. See
+(MSYS2 UCRT64) and macOS (Homebrew on Apple silicon, conda-forge on Intel) builds use `packaging/orchard.spec` with PyInstaller. See
 `.github/workflows/build.yml` for the exact steps on each system.
 
 ## Layout
@@ -180,5 +180,5 @@ that everything works without an iPod. `packaging/linux/build-deb.sh` makes the 
 The packaged builds include [libgpod](https://sourceforge.net/projects/gtkpod/) (LGPL-2.1),
 [GTK](https://gtk.org) and [GStreamer](https://gstreamer.freedesktop.org) (LGPL),
 [FFmpeg](https://ffmpeg.org) built with x264 (GPL), Python, PyGObject, Pillow and Mutagen. Their
-sources are available from those projects, and from MSYS2 (Windows) and Homebrew (macOS), whose
-packages the builds use.
+sources are available from those projects, and from MSYS2 (Windows), Homebrew (Apple silicon Macs)
+and conda-forge (Intel Macs), whose packages the builds use.

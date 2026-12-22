@@ -1,5 +1,5 @@
 # Builds the C layer Orchard talks to, with libgpod 0.8.3 compiled in.
-# Works on Linux, macOS (Homebrew) and Windows (MSYS2 UCRT64).
+# Works on Linux, macOS (Homebrew or conda-forge) and Windows (MSYS2 UCRT64).
 UNAME := $(shell uname -s)
 ifneq (,$(findstring MINGW,$(UNAME))$(findstring MSYS,$(UNAME)))
   LIB = ipodshim.dll

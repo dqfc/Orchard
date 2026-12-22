@@ -1,4 +1,4 @@
-# PyInstaller spec for the Windows (MSYS2 UCRT64) and macOS (Homebrew) builds.
+# PyInstaller spec for the Windows (MSYS2 UCRT64) and macOS (Homebrew on Apple silicon, conda-forge on Intel) builds.
 # Run from the repository root:  pyinstaller packaging/orchard.spec
 import glob
 import os
