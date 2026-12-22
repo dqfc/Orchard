@@ -185,7 +185,7 @@ jobs:
             channels: [conda-forge]
             channel_priority: strict
           create-args: >-
-            python=3.13 pygobject pycairo gtk4 glib gdk-pixbuf librsvg
+            python=3.13 pygobject pycairo gtk4 glib gdk-pixbuf librsvg gobject-introspection
             adwaita-icon-theme hicolor-icon-theme libxml2 libxml2-devel zlib pkg-config
             gstreamer gst-plugins-base gst-plugins-good gst-libav
             ffmpeg=*=gpl*
