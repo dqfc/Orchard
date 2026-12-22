@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Orchard
+GenericName=iPod Manager
+Comment=Music, movies, TV shows, photos and notes for your iPod
+Exec=orchard %F
+Icon=orchard
+Terminal=false
+Categories=AudioVideo;Audio;Player;
+MimeType=audio/mpeg;audio/mp4;audio/flac;audio/x-flac;audio/ogg;video/mp4;video/x-m4v;video/x-matroska;video/webm;
+StartupWMClass=orchard

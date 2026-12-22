@@ -1,0 +1,154 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    name: Linux (.deb)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install build and runtime packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential pkg-config libglib2.0-dev libgdk-pixbuf-2.0-dev libxml2-dev zlib1g-dev \
+            python3 python3-gi python3-gi-cairo python3-cairo gir1.2-gtk-4.0 python3-pil python3-mutagen \
+            ffmpeg libgtk-4-media-gstreamer gstreamer1.0-plugins-good gstreamer1.0-libav \
+            adwaita-icon-theme xvfb xauth
+
+      - name: Build the .deb
+        run: ./packaging/linux/build-deb.sh
+
+      - name: Install it and run the self-test
+        run: |
+          sudo apt-get install -y ./dist/orchard_*.deb
+          xvfb-run -a orchard --self-test selftest-linux.txt
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: orchard-linux
+          path: dist/*.deb
+          if-no-files-found: error
+
+  windows:
+    name: Windows
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            make zip
+          pacboy: >-
+            gcc:p pkgconf:p
+            gtk4:p adwaita-icon-theme:p libxml2:p zlib:p
+            python:p python-gobject:p python-cairo:p python-pillow:p python-mutagen:p
+            pyinstaller:p pyinstaller-hooks-contrib:p
+            ffmpeg:p gstreamer:p gst-plugins-base:p gst-plugins-good:p gst-libav:p
+
+      - name: Build the libgpod layer
+        run: make -C native
+
+      - name: Self-test from source
+        run: python -m orchard --self-test
+
+      - name: Package
+        run: pyinstaller --noconfirm --clean packaging/orchard.spec
+
+      - name: Self-test the packaged app
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath dist\Orchard\Orchard.exe -ArgumentList '--self-test','selftest-windows.txt' -Wait -PassThru
+          Get-Content selftest-windows.txt
+          if ($p.ExitCode -ne 0) { exit 1 }
+
+      - name: Zip
+        run: |
+          VERSION=$(python -c 'import orchard; print(orchard.__version__)')
+          cp native/libgpod/COPYING dist/Orchard/COPYING.libgpod
+          cp README.md dist/Orchard/
+          cd dist && zip -qr "Orchard-${VERSION}-windows-x64.zip" Orchard
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: orchard-windows
+          path: dist/*.zip
+          if-no-files-found: error
+
+  macos:
+    name: macOS (Apple silicon)
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install packages
+        run: |
+          brew update
+          brew install pkg-config gtk4 pygobject3 py3cairo adwaita-icon-theme libxml2 zlib \
+            ffmpeg gstreamer
+          PY="$(brew --prefix)/bin/python3"
+          "$PY" -m pip install --break-system-packages pyinstaller pyinstaller-hooks-contrib pillow mutagen
+          echo "PY=$PY" >> "$GITHUB_ENV"
+          echo "PKG_CONFIG_PATH=$(brew --prefix libxml2)/lib/pkgconfig:$(brew --prefix zlib)/lib/pkgconfig" >> "$GITHUB_ENV"
+
+      - name: Build the libgpod layer
+        run: make -C native
+
+      - name: Self-test from source
+        run: $PY -m orchard --self-test
+
+      - name: Package
+        run: $PY -m PyInstaller --noconfirm --clean packaging/orchard.spec
+
+      - name: Self-test the packaged app
+        run: |
+          dist/Orchard.app/Contents/MacOS/Orchard --self-test selftest-macos.txt || { cat selftest-macos.txt; exit 1; }
+          cat selftest-macos.txt
+
+      - name: Disk image
+        run: |
+          VERSION=$($PY -c 'import orchard; print(orchard.__version__)')
+          mkdir -p dmg && cp -R dist/Orchard.app dmg/ && ln -s /Applications dmg/Applications
+          hdiutil create -volname Orchard -srcfolder dmg -ov -format UDZO "dist/Orchard-${VERSION}-macos-arm64.dmg"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: orchard-macos
+          path: dist/*.dmg
+          if-no-files-found: error
+
+  release:
+    name: Release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [linux, windows, macos]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" out/* --title "Orchard ${GITHUB_REF_NAME#v}" \
+            --notes-file packaging/release-notes.md
