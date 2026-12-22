@@ -94,8 +94,16 @@ jobs:
           if-no-files-found: error
 
   macos:
-    name: macOS (Apple silicon)
-    runs-on: macos-latest
+    name: macOS (${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-26
+            arch: arm64
+          - runner: macos-15-intel
+            arch: intel
     steps:
       - uses: actions/checkout@v4
 
@@ -127,11 +135,11 @@ jobs:
         run: |
           VERSION=$($PY -c 'import orchard; print(orchard.__version__)')
           mkdir -p dmg && cp -R dist/Orchard.app dmg/ && ln -s /Applications dmg/Applications
-          hdiutil create -volname Orchard -srcfolder dmg -ov -format UDZO "dist/Orchard-${VERSION}-macos-arm64.dmg"
+          hdiutil create -volname Orchard -srcfolder dmg -ov -format UDZO "dist/Orchard-${VERSION}-macos-${{ matrix.arch }}.dmg"
 
       - uses: actions/upload-artifact@v4
         with:
-          name: orchard-macos
+          name: orchard-macos-${{ matrix.arch }}
           path: dist/*.dmg
           if-no-files-found: error
 
