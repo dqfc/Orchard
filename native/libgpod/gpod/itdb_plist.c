@@ -51,8 +51,7 @@
 
 #include <stdio.h>
 #include <string.h>
-#include <libxml/parser.h>
-#include <libxml/tree.h>
+#include "minixml.h"  /* Orchard: GMarkup in place of libxml2 */
 #include <glib.h>
 #include <glib-object.h>
 

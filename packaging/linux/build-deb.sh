@@ -33,7 +33,7 @@ Installed-Size: $SIZE
 Section: sound
 Priority: optional
 Homepage: https://github.com/dqfc/Orchard
-Depends: python3 (>= 3.10), python3-gi, python3-gi-cairo, python3-cairo, gir1.2-gtk-4.0, python3-pil, python3-mutagen, ffmpeg, libglib2.0-0t64 | libglib2.0-0, libgdk-pixbuf-2.0-0, libxml2 | libxml2-16, zlib1g, libgtk-4-media-gstreamer, gstreamer1.0-plugins-good, gstreamer1.0-libav
+Depends: python3 (>= 3.10), python3-gi, python3-gi-cairo, python3-cairo, gir1.2-gtk-4.0, python3-pil, python3-mutagen, ffmpeg, libglib2.0-0t64 | libglib2.0-0, libgdk-pixbuf-2.0-0, zlib1g, libgtk-4-media-gstreamer, gstreamer1.0-plugins-good, gstreamer1.0-libav
 Recommends: gir1.2-secret-1, udisks2
 Description: iPod manager for music, movies and TV shows
  A GTK 4 app for the iPod classic and other click-wheel iPods: music, video

@@ -162,7 +162,7 @@ Where Orchard keeps its library, settings and cache:
 Linux (Debian/Ubuntu):
 
 ```bash
-sudo apt install build-essential pkg-config libglib2.0-dev libgdk-pixbuf-2.0-dev libxml2-dev zlib1g-dev \
+sudo apt install build-essential pkg-config libglib2.0-dev libgdk-pixbuf-2.0-dev zlib1g-dev \
   python3-gi python3-gi-cairo gir1.2-gtk-4.0 python3-pil python3-mutagen ffmpeg \
   libgtk-4-media-gstreamer gstreamer1.0-plugins-good gstreamer1.0-libav
 ./run-orchard

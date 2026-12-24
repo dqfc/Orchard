@@ -32,7 +32,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            build-essential pkg-config libglib2.0-dev libgdk-pixbuf-2.0-dev libxml2-dev zlib1g-dev \
+            build-essential pkg-config libglib2.0-dev libgdk-pixbuf-2.0-dev zlib1g-dev \
             python3 python3-gi python3-gi-cairo python3-cairo gir1.2-gtk-4.0 python3-pil python3-mutagen \
             ffmpeg libgtk-4-media-gstreamer gstreamer1.0-plugins-good gstreamer1.0-libav \
             adwaita-icon-theme xvfb xauth
@@ -69,7 +69,7 @@ jobs:
             make zip
           pacboy: >-
             gcc:p pkgconf:p
-            gtk4:p gtk4-media-gstreamer:p adwaita-icon-theme:p libxml2:p zlib:p
+            gtk4:p gtk4-media-gstreamer:p adwaita-icon-theme:p zlib:p
             python:p python-gobject:p python-cairo:p python-pillow:p python-mutagen:p
             pyinstaller:p pyinstaller-hooks-contrib:p
             ffmpeg:p gstreamer:p gst-plugins-base:p gst-plugins-good:p gst-libav:p
@@ -118,12 +118,12 @@ jobs:
       - name: Install packages
         run: |
           brew update
-          brew install pkg-config gtk4 pygobject3 py3cairo adwaita-icon-theme libxml2 zlib \
+          brew install pkg-config gtk4 pygobject3 py3cairo adwaita-icon-theme zlib \
             ffmpeg gstreamer
           PY="$(brew --prefix)/bin/python3"
           "$PY" -m pip install --break-system-packages pyinstaller pyinstaller-hooks-contrib pillow mutagen
           echo "PY=$PY" >> "$GITHUB_ENV"
-          echo "PKG_CONFIG_PATH=$(brew --prefix libxml2)/lib/pkgconfig:$(brew --prefix zlib)/lib/pkgconfig" >> "$GITHUB_ENV"
+          echo "PKG_CONFIG_PATH=$(brew --prefix zlib)/lib/pkgconfig" >> "$GITHUB_ENV"
 
       - name: Build the libgpod layer
         run: make -C native
@@ -186,7 +186,7 @@ jobs:
             channel_priority: strict
           create-args: >-
             python=3.13 pygobject pycairo gtk4 glib gdk-pixbuf librsvg gobject-introspection
-            adwaita-icon-theme hicolor-icon-theme libxml2 libxml2-devel zlib pkg-config
+            adwaita-icon-theme hicolor-icon-theme zlib pkg-config
             gstreamer gst-plugins-base gst-plugins-good gst-libav
             ffmpeg=*=gpl*
             pyinstaller pyinstaller-hooks-contrib pillow mutagen

@@ -12,7 +12,7 @@ else
   LDEXTRA = -Wl,--no-undefined
 endif
 CFLAGS ?= -O2
-PKGS = glib-2.0 gobject-2.0 gmodule-2.0 gdk-pixbuf-2.0 libxml-2.0 zlib
+PKGS = glib-2.0 gobject-2.0 gmodule-2.0 gdk-pixbuf-2.0 zlib
 GPOD_SRC = $(filter-out libgpod/gpod/db-artwork-debug.c libgpod/gpod/itdb_sqlite.c,$(wildcard libgpod/gpod/*.c)) \
 	libgpod/no_sqlite.c
 GPOD_CFLAGS = -DHAVE_CONFIG_H -Ilibgpod -Ilibgpod/gpod -w
