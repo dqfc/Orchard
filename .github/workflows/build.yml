@@ -251,6 +251,7 @@ jobs:
     runs-on: ubuntu-24.04
     permissions:
       contents: write
+      actions: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -264,3 +265,8 @@ jobs:
         run: |
           gh release create "$GITHUB_REF_NAME" out/* --title "Orchard ${GITHUB_REF_NAME#v}" \
             --notes-file packaging/release-notes.md
+
+      - name: Update the website and apt repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run pages.yml --repo "$GITHUB_REPOSITORY" --ref main

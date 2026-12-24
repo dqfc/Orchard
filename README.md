@@ -1,5 +1,7 @@
 # Orchard
 
+**Website:** https://dqfc.github.io/Orchard
+
 A native GTK 4 app for managing a click-wheel iPod, built for the **iPod classic** (6th/7th gen).
 It uses `libgpod` (compiled in), so the database gets the hash58 signature the classic's firmware
 requires, and album art is written in the sizes the iPod asks for. Music, movies, TV shows and other
@@ -9,8 +11,17 @@ video are converted to formats the iPod can play on the way over.
 
 Get the build for your system from the [Releases](https://github.com/dqfc/Orchard/releases) page:
 
-- **Linux** (Ubuntu 24.04+ / Debian 13+): `orchard_<version>_amd64.deb`. Install it with
-  `sudo apt install ./orchard_*.deb`, then start Orchard from your app menu.
+- **Linux** (Ubuntu 24.04+ / Debian 13+): add the apt repository so Orchard updates with the rest
+  of your system:
+
+  ```bash
+  sudo curl -fsSLo /usr/share/keyrings/orchard.gpg https://dqfc.github.io/Orchard/apt/orchard.gpg
+  echo "deb [signed-by=/usr/share/keyrings/orchard.gpg] https://dqfc.github.io/Orchard/apt stable main" | sudo tee /etc/apt/sources.list.d/orchard.list
+  sudo apt update && sudo apt install orchard
+  ```
+
+  Or download `orchard_<version>_amd64.deb` and run `sudo apt install ./orchard_*.deb`. Then start
+  Orchard from your app menu.
 - **Windows** (10/11, 64-bit): unzip `Orchard-<version>-windows-x64.zip` anywhere and run
   `Orchard\Orchard.exe`. Windows SmartScreen may warn that the app is unrecognised: choose
   **More info → Run anyway**.
@@ -174,6 +185,9 @@ that everything works without an iPod. `packaging/linux/build-deb.sh` makes the 
 - `orchard/device.py`: the iPod worker thread (every database write goes through it)
 - `orchard/library.py`: local library index (`~/.local/share/orchard/library.json`)
 - `orchard/app.py`, `orchard/widgets.py`: the GTK4 UI
+- `site/`: the website. `.github/workflows/pages.yml` publishes it to GitHub Pages together with a
+  signed apt repository (`packaging/linux/build-apt-repo.sh`) holding every released .deb. Each release
+  rebuilds it; the signing key is the `APT_SIGNING_KEY` repository secret.
 
 ## Third-party software
 
