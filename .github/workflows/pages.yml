@@ -1,12 +1,12 @@
-name: Website and apt repository
+name: Website
 
-# Publishes https://dqfc.github.io/Orchard: the landing page from site/ and a signed apt
-# repository (apt/) holding every released .deb. Runs when the site changes, after each
-# release (the Build workflow starts it), or by hand.
+# Publishes https://dqfc.github.io/Orchard from site/, then installs Orchard from the dqfc apt
+# repository (https://github.com/dqfc/apt) exactly as the website says to, and self-tests it.
+# The site reads the newest release itself, so releases don't need to rebuild it.
 on:
   push:
     branches: [main]
-    paths: ["site/**", "packaging/linux/build-apt-repo.sh", ".github/workflows/pages.yml"]
+    paths: ["site/**", ".github/workflows/pages.yml"]
   workflow_dispatch:
 
 permissions:
@@ -22,34 +22,9 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-
-      - name: Collect the released .debs
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          mkdir -p debs
-          for tag in $(gh release list --repo "$GITHUB_REPOSITORY" --exclude-drafts --exclude-pre-releases \
-                         --limit 100 --json tagName --jq '.[].tagName'); do
-            gh release download "$tag" --repo "$GITHUB_REPOSITORY" -p '*.deb' -D debs --skip-existing || true
-          done
-          ls -la debs
-          ls debs/*.deb >/dev/null
-
-      - name: Build the signed apt repository
-        env:
-          APT_SIGNING_KEY: ${{ secrets.APT_SIGNING_KEY }}
-        run: |
-          export GNUPGHOME="$RUNNER_TEMP/gnupg"
-          mkdir -m 700 "$GNUPGHOME"
-          printf '%s\n' "$APT_SIGNING_KEY" | gpg --batch --import
-          KEY=$(gpg --list-secret-keys --with-colons | awk -F: '/^fpr/{print $10; exit}')
-          cp -R site _site
-          packaging/linux/build-apt-repo.sh debs _site/apt "$KEY"
-          rm -rf "$GNUPGHOME"
-
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: _site
+          path: site
 
   deploy:
     name: Publish
@@ -65,7 +40,6 @@ jobs:
       - id: deployment
         uses: actions/deploy-pages@v4
 
-  # Installs Orchard from the live repository exactly as the website says to, then self-tests it.
   test-install:
     name: apt install on ${{ matrix.image }}
     needs: deploy
@@ -81,10 +55,10 @@ jobs:
           DEBIAN_FRONTEND: noninteractive
         run: |
           apt-get update
-          apt-get install -y curl ca-certificates xvfb xauth
-          curl -fsSLo /usr/share/keyrings/orchard.gpg https://dqfc.github.io/Orchard/apt/orchard.gpg
-          echo "deb [signed-by=/usr/share/keyrings/orchard.gpg] https://dqfc.github.io/Orchard/apt stable main" \
-            > /etc/apt/sources.list.d/orchard.list
+          apt-get install -y wget ca-certificates xvfb xauth
+          wget -O /etc/apt/keyrings/dqfc.gpg https://dqfc.github.io/apt/dqfc.gpg
+          echo "deb [signed-by=/etc/apt/keyrings/dqfc.gpg arch=amd64] https://dqfc.github.io/apt stable main" \
+            > /etc/apt/sources.list.d/dqfc.list
           apt-get update
           apt-get install -y orchard
           apt-cache policy orchard

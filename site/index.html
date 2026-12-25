@@ -145,11 +145,11 @@
 
     <div id="apt" class="apt">
       <h3>Install on Ubuntu or Debian</h3>
-      <p>Add Orchard's apt repository once and it updates along with the rest of your system.</p>
+      <p>Orchard is in the <a href="https://dqfc.github.io/apt/">dqfc apt repository</a>. Add it once and Orchard updates along with the rest of your system.</p>
       <div class="code">
         <button class="copy" type="button">Copy</button>
-<pre><code>sudo curl -fsSLo /usr/share/keyrings/orchard.gpg https://dqfc.github.io/Orchard/apt/orchard.gpg
-echo "deb [signed-by=/usr/share/keyrings/orchard.gpg] https://dqfc.github.io/Orchard/apt stable main" | sudo tee /etc/apt/sources.list.d/orchard.list
+<pre><code>sudo wget -O /etc/apt/keyrings/dqfc.gpg https://dqfc.github.io/apt/dqfc.gpg
+echo "deb [signed-by=/etc/apt/keyrings/dqfc.gpg arch=amd64] https://dqfc.github.io/apt stable main" | sudo tee /etc/apt/sources.list.d/dqfc.list
 sudo apt update
 sudo apt install orchard</code></pre>
       </div>

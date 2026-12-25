@@ -11,12 +11,12 @@ video are converted to formats the iPod can play on the way over.
 
 Get the build for your system from the [Releases](https://github.com/dqfc/Orchard/releases) page:
 
-- **Linux** (Ubuntu 24.04+ / Debian 13+): add the apt repository so Orchard updates with the rest
-  of your system:
+- **Linux** (Ubuntu 24.04+ / Debian 13+): add the [dqfc apt repository](https://github.com/dqfc/apt) so
+  Orchard updates with the rest of your system:
 
   ```bash
-  sudo curl -fsSLo /usr/share/keyrings/orchard.gpg https://dqfc.github.io/Orchard/apt/orchard.gpg
-  echo "deb [signed-by=/usr/share/keyrings/orchard.gpg] https://dqfc.github.io/Orchard/apt stable main" | sudo tee /etc/apt/sources.list.d/orchard.list
+  sudo wget -O /etc/apt/keyrings/dqfc.gpg https://dqfc.github.io/apt/dqfc.gpg
+  echo "deb [signed-by=/etc/apt/keyrings/dqfc.gpg arch=amd64] https://dqfc.github.io/apt stable main" | sudo tee /etc/apt/sources.list.d/dqfc.list
   sudo apt update && sudo apt install orchard
   ```
 
@@ -185,9 +185,9 @@ that everything works without an iPod. `packaging/linux/build-deb.sh` makes the 
 - `orchard/device.py`: the iPod worker thread (every database write goes through it)
 - `orchard/library.py`: local library index (`~/.local/share/orchard/library.json`)
 - `orchard/app.py`, `orchard/widgets.py`: the GTK4 UI
-- `site/`: the website. `.github/workflows/pages.yml` publishes it to GitHub Pages together with a
-  signed apt repository (`packaging/linux/build-apt-repo.sh`) holding every released .deb. Each release
-  rebuilds it; the signing key is the `APT_SIGNING_KEY` repository secret.
+- `site/`: the website. `.github/workflows/pages.yml` publishes it to GitHub Pages, then installs
+  Orchard with apt the way the website says to and runs its self-test. The apt repository itself is
+  [dqfc/apt](https://github.com/dqfc/apt): it picks up the .deb of each new release within an hour.
 
 ## Third-party software
 

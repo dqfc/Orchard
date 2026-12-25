@@ -2,13 +2,13 @@ Orchard 1.0.1 fixes starting Orchard on Ubuntu 26.04, and adds an apt repository
 
 **Changes**
 - **Ubuntu 26.04:** Orchard 1.0.0 failed to start there because it needed an older libxml2 (`libxml2.so.2`) than 26.04 ships. Orchard no longer uses libxml2 at all: the iPod's device-info file is now read with GLib.
-- **apt repository:** install and get updates with `apt` instead of downloading the `.deb` by hand. See the instructions below.
+- **apt repository:** install and get updates with `apt` from the [dqfc apt repository](https://github.com/dqfc/apt) instead of downloading the `.deb` by hand. See the instructions below.
 - **Website:** https://dqfc.github.io/Orchard
 
 **Install with apt** (Debian 13+, Ubuntu 24.04+)
 ```
-sudo curl -fsSLo /usr/share/keyrings/orchard.gpg https://dqfc.github.io/Orchard/apt/orchard.gpg
-echo "deb [signed-by=/usr/share/keyrings/orchard.gpg] https://dqfc.github.io/Orchard/apt stable main" | sudo tee /etc/apt/sources.list.d/orchard.list
+sudo wget -O /etc/apt/keyrings/dqfc.gpg https://dqfc.github.io/apt/dqfc.gpg
+echo "deb [signed-by=/etc/apt/keyrings/dqfc.gpg arch=amd64] https://dqfc.github.io/apt stable main" | sudo tee /etc/apt/sources.list.d/dqfc.list
 sudo apt update && sudo apt install orchard
 ```
 
